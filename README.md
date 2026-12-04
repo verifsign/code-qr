@@ -8,12 +8,13 @@ Page web responsive (mobile + ordinateur) pour afficher les informations de sign
 CRM (signature réelle) → export JSON → data/envelopes/{id}.json → QR code → scan → page de vérification
 ```
 
-Deux modes supportés :
+Mode supporté :
 
 | Mode | URL QR | Usage |
 |------|--------|-------|
 | **id** (recommandé) | `https://…/code-qr/?id=A7B7434617A74` | Court, scalable, une fiche JSON par stagiaire |
-| **hash** | `https://…/code-qr/#d=<données encodées>` | Autonome, sans fichier serveur (URL plus longue) |
+
+Les anciens QR `#d=<données encodées>` ne sont plus acceptés : leur contenu est modifiable par n'importe qui et ne doit pas être affiché comme une signature vérifiée.
 
 ## Démo locale
 
@@ -32,8 +33,6 @@ npm run qr -- --id A7B7434617A74
 # Depuis un export CRM
 npm run qr -- --file docs/exemple-export-crm.json
 
-# Mode hash (données embarquées dans l'URL)
-npm run qr -- --file data/envelopes/A7B7434617A74.json --mode hash
 ```
 
 Le PNG est créé dans `output/qr-{id}.png`. Intégrez cette image dans votre PDF d'attestation.
@@ -59,7 +58,8 @@ Workflow par stagiaire :
 3. `POST .../sceller` avec le chemin du PDF → SHA-256 + export JSON + QR
 4. Insérer le PNG `output/qr-{id}.png` dans l'attestation
 
-La page statique accepte aussi l'API CRM : `?id=XXX&api=http://localhost:5050`
+La page statique accepte aussi l'API CRM locale en développement : `?id=XXX&api=http://localhost:5050`.
+Sur un domaine public, les API distantes passées via `?api=` sont ignorées afin qu'un QR ne puisse pas choisir sa propre source de données.
 
 ---
 
