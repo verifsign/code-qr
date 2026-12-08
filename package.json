@@ -6,6 +6,7 @@
   "scripts": {
     "qr": "node scripts/generate-qr.mjs",
     "sync": "node scripts/sync-envelope.mjs",
+    "test": "node --test",
     "serve": "npx --yes serve . -p 4173"
   },
   "dependencies": {
