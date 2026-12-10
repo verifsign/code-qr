@@ -50,6 +50,7 @@ signature_service = register_signature_module(
     app, get_db, OUTPUT_FOLDER,
     verif_base_url='https://verifsign.github.io/code-qr/',
     format_date_fr=format_date_fr,
+    signature_api_token=os.environ['SIGNATURE_API_TOKEN'],
     code_qr_data_dir=os.path.join(BASE_DIR, '..', 'code-qr', 'data', 'envelopes'))
 ```
 
@@ -60,6 +61,10 @@ Workflow par stagiaire :
 4. Insérer le PNG `output/qr-{id}.png` dans l'attestation
 
 La page statique accepte aussi l'API CRM : `?id=XXX&api=http://localhost:5050`
+
+Les URLs de scan restent publiques, mais les routes qui listent ou modifient les
+enveloppes exigent `Authorization: Bearer <SIGNATURE_API_TOKEN>` (ou un callback
+`require_signature_auth` branché sur la session du CRM).
 
 ---
 

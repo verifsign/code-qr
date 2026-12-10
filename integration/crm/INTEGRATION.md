@@ -42,8 +42,15 @@ signature_service = register_signature_module(
     verif_base_url='https://verifsign.github.io/code-qr/',  # ou votre domaine
     format_date_fr=format_date_fr,
     code_qr_data_dir=CODE_QR_DATA,
+    signature_api_token=os.environ['SIGNATURE_API_TOKEN'],
 )
 ```
+
+Les routes de lecture publiques (`/verify`, `/api/signature/enveloppe/<id>` et
+les PNG QR) restent accessibles pour les scans. Les routes qui créent, listent
+ou modifient des enveloppes exigent une authentification : fournissez
+`Authorization: Bearer <SIGNATURE_API_TOKEN>` ou passez `require_signature_auth`
+avec un callback qui vérifie la session CRM.
 
 ## 4. Workflow pour chaque stagiaire
 
@@ -52,6 +59,7 @@ signature_service = register_signature_module(
 ```http
 POST /api/signature/enveloppe
 Content-Type: application/json
+Authorization: Bearer <SIGNATURE_API_TOKEN>
 
 {
   "dossier_id": 42,
@@ -73,6 +81,8 @@ Quand le gérant signe :
 
 ```http
 POST /api/signature/enveloppe/A7B7434617A74/signer
+Authorization: Bearer <SIGNATURE_API_TOKEN>
+
 {
   "nom": "SITBON RICHARD",
   "role": "Gérant — DATA FORMA",
@@ -84,6 +94,8 @@ Quand le stagiaire signe :
 
 ```http
 POST /api/signature/enveloppe/A7B7434617A74/signer
+Authorization: Bearer <SIGNATURE_API_TOKEN>
+
 {
   "nom": "BAPTISTE BLETEAU",
   "role": "Stagiaire",
@@ -100,6 +112,8 @@ Après toutes les signatures, avec le PDF final (hors QR) :
 
 ```http
 POST /api/signature/enveloppe/A7B7434617A74/sceller
+Authorization: Bearer <SIGNATURE_API_TOKEN>
+
 {
   "pdf_path": "/chemin/vers/attestation_finale.pdf",
   "generate_qr": true
@@ -173,3 +187,4 @@ automatiquement `{envelope_id}.json`. Il suffit de commit + push pour mettre à 
 | Variable | Défaut | Usage |
 |----------|--------|-------|
 | `VERIF_BASE_URL` | `https://verifsign.github.io/code-qr/` | URL encodée dans le QR |
+| `SIGNATURE_API_TOKEN` | aucun | Jeton obligatoire pour les routes API qui listent ou modifient les enveloppes si vous n'utilisez pas `require_signature_auth` |

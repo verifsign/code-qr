@@ -4,7 +4,10 @@ Blueprint Flask — routes signature + vérification QR.
 """
 from __future__ import annotations
 
+import hmac
 import os
+from functools import wraps
+from typing import Callable
 
 from flask import Blueprint, jsonify, render_template_string, request, send_file
 
@@ -65,8 +68,33 @@ fetch('/api/signature/enveloppe/{{ envelope_id }}')
 </script></body></html>'''
 
 
-def create_signature_blueprint(service: SignatureService) -> Blueprint:
+def _token_from_request() -> str:
+    auth = request.headers.get('Authorization', '')
+    if auth.lower().startswith('bearer '):
+        return auth[7:].strip()
+    return request.headers.get('X-Signature-Token', '').strip()
+
+
+def _auth_failed():
+    return jsonify({'success': False, 'error': 'authentification requise'}), 401
+
+
+def create_signature_blueprint(service: SignatureService,
+                               api_token: str | None = None,
+                               require_auth: Callable[[], bool] | None = None) -> Blueprint:
     bp = Blueprint('signature', __name__)
+
+    def protected(view):
+        @wraps(view)
+        def wrapper(*args, **kwargs):
+            if require_auth is not None and require_auth():
+                return view(*args, **kwargs)
+            if api_token:
+                supplied = _token_from_request()
+                if supplied and hmac.compare_digest(supplied, api_token):
+                    return view(*args, **kwargs)
+            return _auth_failed()
+        return wrapper
 
     @bp.route('/verify')
     def verify_page():
@@ -85,11 +113,13 @@ def create_signature_blueprint(service: SignatureService) -> Blueprint:
             return jsonify({'error': str(e)}), 404
 
     @bp.route('/api/signature/enveloppes')
+    @protected
     def api_list_envelopes():
         statut = request.args.get('statut')
         return jsonify(service.list_all(statut=statut or None))
 
     @bp.route('/api/signature/enveloppe', methods=['POST'])
+    @protected
     def api_create_envelope():
         data = request.json or {}
         dossier_id = data.get('dossier_id')
@@ -109,6 +139,7 @@ def create_signature_blueprint(service: SignatureService) -> Blueprint:
             return jsonify({'success': False, 'error': str(e)}), 400
 
     @bp.route('/api/signature/enveloppe/<envelope_id>/signer', methods=['POST'])
+    @protected
     def api_sign(envelope_id):
         data = request.json or {}
         nom = (data.get('nom') or '').strip()
@@ -128,6 +159,7 @@ def create_signature_blueprint(service: SignatureService) -> Blueprint:
             return jsonify({'success': False, 'error': str(e)}), 400
 
     @bp.route('/api/signature/enveloppe/<envelope_id>/sceller', methods=['POST'])
+    @protected
     def api_seal(envelope_id):
         data = request.json or {}
         try:
@@ -140,6 +172,7 @@ def create_signature_blueprint(service: SignatureService) -> Blueprint:
             return jsonify({'success': False, 'error': str(e)}), 400
 
     @bp.route('/api/signature/enveloppe/<envelope_id>/qr', methods=['POST'])
+    @protected
     def api_generate_qr(envelope_id):
         data = request.json or {}
         try:
@@ -149,6 +182,7 @@ def create_signature_blueprint(service: SignatureService) -> Blueprint:
             return jsonify({'success': False, 'error': str(e)}), 400
 
     @bp.route('/api/signature/dossier/<int:dossier_id>')
+    @protected
     def api_dossier_envelopes(dossier_id):
         return jsonify(service.list_by_dossier(dossier_id))
 
@@ -165,7 +199,9 @@ def create_signature_blueprint(service: SignatureService) -> Blueprint:
 def register_signature_module(app, get_db, output_folder: str,
                             verif_base_url: str | None = None,
                             format_date_fr=None,
-                            code_qr_data_dir: str | None = None):
+                            code_qr_data_dir: str | None = None,
+                            signature_api_token: str | None = None,
+                            require_signature_auth: Callable[[], bool] | None = None):
     """
     Point d'entrée unique — ajoute routes + tables au CRM.
 
@@ -178,6 +214,7 @@ def register_signature_module(app, get_db, output_folder: str,
     """
     base = verif_base_url or os.environ.get(
         'VERIF_BASE_URL', 'https://verifsign.github.io/code-qr/')
+    api_token = signature_api_token or os.environ.get('SIGNATURE_API_TOKEN')
     service = SignatureService(
         get_db=get_db,
         output_folder=output_folder,
@@ -186,5 +223,9 @@ def register_signature_module(app, get_db, output_folder: str,
         code_qr_data_dir=code_qr_data_dir,
     )
     service.ensure_tables()
-    app.register_blueprint(create_signature_blueprint(service))
+    app.register_blueprint(create_signature_blueprint(
+        service,
+        api_token=api_token,
+        require_auth=require_signature_auth,
+    ))
     return service
