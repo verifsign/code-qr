@@ -15,6 +15,19 @@ Deux modes supportés :
 | **id** (recommandé) | `https://…/code-qr/?id=A7B7434617A74` | Court, scalable, une fiche JSON par stagiaire |
 | **hash** | `https://…/code-qr/#d=<données encodées>` | Autonome, sans fichier serveur (URL plus longue) |
 
+### Modèle de confiance
+
+- Préférez le mode `id` en production : la page charge les données depuis
+  `data/envelopes/{id}.json` ou depuis l'API CRM, donc l'enregistrement reste
+  contrôlé par votre serveur ou par GitHub Pages.
+- Le mode `hash` embarque toutes les données dans l'URL `#d=...`. Il est utile
+  pour la migration ou un usage hors ligne, mais toute personne qui modifie l'URL
+  peut modifier ce qui s'affiche. Ne l'utilisez pas comme preuve d'autorité côté
+  CRM.
+- Le paramètre `?api=` est prévu pour tester une API CRM locale depuis la page
+  statique. Pour un QR public, utilisez une URL de production maîtrisée plutôt
+  qu'un QR contenant une base API modifiable.
+
 ## Démo locale
 
 ```bash
