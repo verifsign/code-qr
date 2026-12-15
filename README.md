@@ -59,7 +59,10 @@ Workflow par stagiaire :
 3. `POST .../sceller` avec le chemin du PDF → SHA-256 + export JSON + QR
 4. Insérer le PNG `output/qr-{id}.png` dans l'attestation
 
-La page statique accepte aussi l'API CRM : `?id=XXX&api=http://localhost:5050`
+En développement local, la page statique accepte aussi l'API CRM :
+`http://localhost:4173/?id=XXX&api=http://localhost:5050`. Sur la page hébergée,
+`api` est ignoré pour éviter qu'un lien public puisse afficher des données
+de vérification non fiables.
 
 ---
 
