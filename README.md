@@ -59,7 +59,13 @@ Workflow par stagiaire :
 3. `POST .../sceller` avec le chemin du PDF → SHA-256 + export JSON + QR
 4. Insérer le PNG `output/qr-{id}.png` dans l'attestation
 
-La page statique accepte aussi l'API CRM : `?id=XXX&api=http://localhost:5050`
+La page statique charge `data/envelopes/{id}.json` par défaut. Pour utiliser une
+API CRM au lieu des exports JSON, définir `window.VERIF_API_BASE` dans une
+configuration contrôlée par le déploiement (pas dans l'URL du QR code).
+Les payloads embarqués dans `#d=` ne sont pas chargés par défaut, car les
+données d'une URL scannée ne prouvent pas l'authenticité du document. Pour un
+mode legacy/offline contrôlé, définir explicitement
+`window.VERIF_ALLOW_EMBEDDED_PAYLOADS = true`.
 
 ---
 
